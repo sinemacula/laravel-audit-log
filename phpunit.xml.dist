@@ -22,6 +22,8 @@
     <php>
         <!-- Keep arguments in traces, so the tests proving no payload reaches a trace see every one. -->
         <ini name="zend.exception_ignore_args" value="0"/>
+        <!-- Log no framework deprecations while testing, as plain Laravel does, so the tests asserting nothing is logged see only the package. -->
+        <env name="LOG_DEPRECATIONS_WHILE_TESTING" value="false"/>
     </php>
     <source>
         <include>
