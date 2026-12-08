@@ -45,7 +45,7 @@ jobs:
     mutation:
         if: ${{ github.event_name != 'schedule' }}
         name: Mutation / PHP 8.3
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-8vcpu-ubuntu-2404
 
         steps:
             -   name: Checkout
@@ -58,7 +58,7 @@ jobs:
                 run: git fetch --no-tags origin master
 
             -   name: Setup PHP
-                uses: sinemacula/.github/.github/actions/setup-php@v3.3.0
+                uses: sinemacula/.github/.github/actions/setup-php@v3.3.2
                 with:
                     php-version: 8.3
                     coverage: pcov
@@ -88,7 +88,7 @@ jobs:
     mutation-full-coverage:
         if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         name: Mutation Full Coverage / PHP 8.3
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-8vcpu-ubuntu-2404
         timeout-minutes: 30
 
         steps:
@@ -98,7 +98,7 @@ jobs:
                     persist-credentials: false
 
             -   name: Setup PHP
-                uses: sinemacula/.github/.github/actions/setup-php@v3.3.0
+                uses: sinemacula/.github/.github/actions/setup-php@v3.3.2
                 with:
                     php-version: 8.3
                     coverage: pcov
@@ -123,7 +123,7 @@ jobs:
         if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         needs: mutation-full-coverage
         name: Mutation Full / PHP 8.3 (${{ matrix.shard }}/4)
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-16vcpu-ubuntu-2404
         timeout-minutes: 60
 
         strategy:
@@ -138,7 +138,7 @@ jobs:
                     persist-credentials: false
 
             -   name: Setup PHP
-                uses: sinemacula/.github/.github/actions/setup-php@v3.3.0
+                uses: sinemacula/.github/.github/actions/setup-php@v3.3.2
                 with:
                     php-version: 8.3
                     coverage: pcov
