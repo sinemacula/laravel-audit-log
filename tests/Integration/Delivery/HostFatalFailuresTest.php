@@ -93,7 +93,7 @@ final class HostFatalFailuresTest extends TestCase
     /** @var int How long to look for another session's lock wait before failing, in seconds. */
     private const int LOCK_WAIT_TIMEOUT_SECONDS = 60;
 
-    /** @var int Pause between looks for a lock wait, in microseconds; InnoDB refreshes `innodb_trx` only after 0.1 seconds without a read. */
+    /** @var int Pause between looks for a lock wait, in microseconds. */
     private const int LOCK_WAIT_POLL_MICROSECONDS = 150000;
 
     /** @var \Tests\Fixtures\Privacy\RecordingExceptionHandler The application's reporter. */
@@ -1161,8 +1161,8 @@ final class HostFatalFailuresTest extends TestCase
     {
         $query = $connection->getDriverName() === 'pgsql'
             ? 'select count(*) as value from pg_stat_activity where wait_event_type = \'Lock\' and datname = current_database()'
-            : 'select count(*) as value from information_schema.innodb_trx t join information_schema.processlist p on p.id = t.trx_mysql_thread_id'
-                . ' where t.trx_state = \'LOCK WAIT\' and p.db = database()';
+            : 'select count(*) as value from performance_schema.data_lock_waits as waits'
+                . ' join performance_schema.threads as threads on threads.thread_id = waits.requesting_thread_id where threads.processlist_db = database()';
 
         $deadline = microtime(true) + self::LOCK_WAIT_TIMEOUT_SECONDS;
 
