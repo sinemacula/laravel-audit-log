@@ -47,7 +47,7 @@ return [
 
     /*
     |---------------------------------------------------------------------------
-    | Explicit keys
+    | Explicit Keys
     |---------------------------------------------------------------------------
     |
     | `integrity.keys`, `redaction.key` and `privacy.keys` each derive from
