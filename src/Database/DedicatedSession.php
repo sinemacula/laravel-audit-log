@@ -6,6 +6,7 @@ namespace SineMacula\Laravel\AuditLog\Database;
 
 use Illuminate\Container\Container;
 use Illuminate\Database\Connection;
+use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Database\DatabaseTransactionsManager;
 
 /**
@@ -76,5 +77,32 @@ final class DedicatedSession
         return $connection->transactionLevel() > 0
             && $manager instanceof DatabaseTransactionsManager
             && $manager->afterCommitCallbacksShouldBeExecuted($connection->transactionLevel());
+    }
+
+    /**
+     * Whether the connection is inside the transaction Laravel's testing
+     * manager wraps a test in, at any depth.
+     *
+     * @param  \Illuminate\Database\Connection  $connection
+     * @return bool
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    public static function isInsideTheTestingTransaction(Connection $connection): bool
+    {
+        $container = Container::getInstance();
+        $manager   = $container->bound('db.transactions') ? $container->make('db.transactions') : null;
+
+        if (!$manager instanceof DatabaseTransactionsManager) {
+            return false;
+        }
+
+        $applicable = $manager->callbackApplicableTransactions();
+
+        // Only the testing manager leaves out a pending one: its wrapper
+        return $manager->getPendingTransactions()->contains(
+            static fn (DatabaseTransactionRecord $transaction): bool => [$transaction->connection, $transaction->level] === [$connection->getName(), 1]
+                && !$applicable->containsStrict($transaction),
+        );
     }
 }

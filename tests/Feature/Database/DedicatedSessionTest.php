@@ -5,12 +5,14 @@ declare(strict_types = 1);
 namespace Tests\Feature\Database;
 
 use Illuminate\Config\Repository as ConfigRepository;
+use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseTransactionsManager as FrameworkTransactionsManager;
 use Illuminate\Foundation\Testing\DatabaseTransactionsManager;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SineMacula\Laravel\AuditLog\Database\DedicatedSession;
+use Tests\Concerns\RunsInsideTheTestingWrapper;
 use Tests\TestCase;
 
 /**
@@ -25,6 +27,8 @@ use Tests\TestCase;
 #[CoversClass(DedicatedSession::class)]
 final class DedicatedSessionTest extends TestCase
 {
+    use RunsInsideTheTestingWrapper;
+
     /** @var string The connection each database form is configured on. */
     private const string PROBE = 'dedicated_session_probe';
 
@@ -119,6 +123,59 @@ final class DedicatedSessionTest extends TestCase
         $this->app?->offsetUnset('db.transactions');
 
         self::assertFalse(DedicatedSession::isTheTestingTransaction($storage));
+
+        $storage->rollBack();
+    }
+
+    /**
+     * The testing manager's wrapper is known at any depth, on its own
+     * connection alone; a host's transactions are never taken for it.
+     *
+     * @return void
+     */
+    public function testTheTestingWrapperIsKnownAtAnyDepth(): void
+    {
+        $storage = DB::connection(self::CONNECTION);
+
+        $storage->beginTransaction();
+        $storage->beginTransaction();
+
+        self::assertFalse(DedicatedSession::isInsideTheTestingTransaction($storage));
+
+        $storage->rollBack(0);
+
+        app(ConfigRepository::class)->set('database.connections.' . self::PROBE, ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
+
+        $other = DB::connection(self::PROBE);
+
+        $this->insideTheTestingWrapper($storage, static function (Connection $storage, DatabaseTransactionsManager $manager) use ($other): void {
+            self::assertTrue(DedicatedSession::isInsideTheTestingTransaction($storage));
+
+            $storage->beginTransaction();
+            $storage->beginTransaction();
+
+            self::assertTrue(DedicatedSession::isInsideTheTestingTransaction($storage));
+
+            $other->setTransactionManager($manager);
+
+            self::assertFalse(DedicatedSession::isInsideTheTestingTransaction($other));
+
+            $other->beginTransaction();
+
+            self::assertFalse(DedicatedSession::isInsideTheTestingTransaction($other));
+
+            $other->rollBack();
+            $storage->rollBack(1);
+        });
+
+        self::assertFalse(DedicatedSession::isInsideTheTestingTransaction($storage));
+
+        $this->app?->forgetInstance('db.transactions');
+        $this->app?->offsetUnset('db.transactions');
+
+        $storage->beginTransaction();
+
+        self::assertFalse(DedicatedSession::isInsideTheTestingTransaction($storage));
 
         $storage->rollBack();
     }

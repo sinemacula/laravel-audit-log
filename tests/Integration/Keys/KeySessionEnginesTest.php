@@ -92,6 +92,26 @@ final class KeySessionEnginesTest extends TestCase
     }
 
     /**
+     * Inside a test's wrapper, a host transaction creates another key for an
+     * owner whose lock the wrapper still holds.
+     *
+     * @return void
+     */
+    public function testANestedTransactionCreatesAnotherKeyInsideTheTestingWrapper(): void
+    {
+        $this->insideTheTestingWrapper(DB::connection(self::CONNECTION), function (Connection $storage): void {
+            $owner = Reference::of('App\Models\User', '42');
+
+            [$first]  = $this->makeSubjectKey($owner);
+            [$second] = $storage->transaction(fn (): array => $this->makeSubjectKey($owner, Reference::of('team', 1)));
+
+            self::assertEqualsCanonicalizing([$first->id, $second->id], array_keys($this->storedSubjectKeys()));
+        });
+
+        self::assertSame([], $this->storedSubjectKeys());
+    }
+
+    /**
      * Over persistent PDO connections the session still opens a handle of its
      * own, so a key survives the host's rollback.
      *

@@ -7,6 +7,7 @@ namespace Tests\Feature\Keys;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\PostgresConnection;
 use Illuminate\Foundation\Testing\DatabaseTransactionsManager;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\CoversClass;
 use SineMacula\Laravel\AuditLog\Keys\KeySession;
 use Tests\Concerns\InteractsWithReadWriteSplit;
+use Tests\Concerns\RunsInsideTheTestingWrapper;
 use Tests\TestCase;
 
 /**
@@ -28,10 +30,13 @@ use Tests\TestCase;
 #[CoversClass(KeySession::class)]
 final class KeySessionTest extends TestCase
 {
-    use InteractsWithReadWriteSplit;
+    use InteractsWithReadWriteSplit, RunsInsideTheTestingWrapper;
 
     /** @var string A connection to in-memory SQLite. */
     private const string MEMORY_CONNECTION = 'key_session_memory';
+
+    /** @var string A connection of PostgreSQL's kind, with no server behind it. */
+    private const string POSTGRES_CONNECTION = 'key_session_postgres';
 
     /** @var string A table written through a session and read through the storage connection. */
     private const string PROBE_TABLE = 'key_session_probe';
@@ -47,6 +52,7 @@ final class KeySessionTest extends TestCase
         $this->removeReadWriteSplit();
 
         DB::purge(self::MEMORY_CONNECTION);
+        DB::purge(self::POSTGRES_CONNECTION);
 
         parent::tearDown();
     }
@@ -190,8 +196,8 @@ final class KeySessionTest extends TestCase
     }
 
     /**
-     * Inside the testing manager's base transaction the session is the storage
-     * connection, so a test's key rolls back; a nested one is a host's.
+     * Inside the testing manager's base transaction, at any depth, the session
+     * is the storage connection, so a test's key rolls back.
      *
      * @return void
      */
@@ -217,7 +223,8 @@ final class KeySessionTest extends TestCase
 
             $nested = KeySession::open(app('db'));
 
-            self::assertSame($storage->getDriverName() !== 'sqlite', $nested->isDedicated());
+            self::assertSame($storage, $nested->connection());
+            self::assertFalse($nested->isDedicated());
 
             $nested->close();
 
@@ -227,6 +234,45 @@ final class KeySessionTest extends TestCase
         }
 
         self::assertSame([], self::sessions());
+    }
+
+    /**
+     * On an engine with many writers a host transaction gives the session a
+     * connection of its own, and the testing wrapper does not.
+     *
+     * @return void
+     */
+    public function testOnlyTheTestingWrapperSharesAnEngineWithManyWriters(): void
+    {
+        $config   = app(ConfigRepository::class);
+        $settings = ['driver' => 'pgsql', 'host' => '127.0.0.1', 'database' => 'audit', 'prefix' => '', 'name' => self::POSTGRES_CONNECTION];
+
+        // An SQLite handle stands in, since opening runs no statement
+        $postgres = new PostgresConnection(new \PDO('sqlite::memory:'), 'audit', '', $settings);
+
+        $config->set('database.connections.' . self::POSTGRES_CONNECTION, $settings);
+        $config->set('audit-log.storage.connection', self::POSTGRES_CONNECTION);
+
+        DB::extend(self::POSTGRES_CONNECTION, static fn (): Connection => $postgres);
+
+        $storage = DB::connection(self::POSTGRES_CONNECTION);
+
+        $storage->beginTransaction();
+
+        $host = KeySession::open(app('db'));
+
+        self::assertTrue($host->isDedicated());
+
+        $host->close();
+        $storage->rollBack();
+
+        $this->insideTheTestingWrapper($storage, static function (Connection $storage): void {
+            $storage->beginTransaction();
+
+            self::assertSame($storage, KeySession::open(app('db'))->connection());
+
+            $storage->rollBack();
+        });
     }
 
     /**

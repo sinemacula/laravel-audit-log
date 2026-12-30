@@ -181,8 +181,8 @@ written and what the store may do to a row are fixed here; a change to any of th
   the other. A record with an artifact has it inserted in the same transaction, first, and a record with neither such an
   envelope nor an artifact keeps its single insert. A key is created on a session of its own, a second connection to the
   storage connection's writer that commits on its own (`Keys\KeySession`), except where a second connection could not
-  see or write what the storage connection does: in-memory SQLite, the testing manager's base transaction, and SQLite
-  inside a transaction, where the storage connection itself creates it.
+  see or write what the storage connection does: in-memory SQLite, the testing manager's wrapper at any depth, and
+  SQLite inside a transaction, where the storage connection itself creates it.
 - The migrations are published under `audit-log-migrations` and never loaded from the package. Each runs on its own
   table's connection (the entries' `getConnection()` is `StorageConnection::name()`), and a collision guard refuses to
   create a table over an existing one, naming the setting that renames it, such as `entries.table` or

@@ -138,7 +138,7 @@ final class KeySession
         }
 
         return $storage->transactionLevel() > 0
-            && ($driver === 'sqlite' || DedicatedSession::isTheTestingTransaction($storage));
+            && ($driver === 'sqlite' || DedicatedSession::isInsideTheTestingTransaction($storage));
     }
 
     /**
