@@ -3,9 +3,9 @@
 ## Purpose
 
 This note records what the package gives an application's tests: the fake store, what it can be asked and the four
-assertions; which parts of the real pipeline run with the fake and what the fake does not model, a failing fake under
-each mode included; and how Laravel's test helpers change what a record holds. It decides which test can use the fake
-and which belongs against a real database.
+assertions; the seeder for tests that truncate the database; which parts of the real pipeline run with the fake and what
+the fake does not model, a failing fake under each mode included; and how Laravel's test helpers change what a record
+holds. It decides which test can use the fake and which belongs against a real database.
 
 ## Invariants
 
@@ -44,6 +44,8 @@ and which belongs against a real database.
 - With the fake bound, the definition lookup, the timing check, the contributors, deferral and finalisation all run, so
   the fake holds the finalised record the store would have received. Field rules apply at capture, so the fake holds the
   same minimised record the database store would.
+- `Testing\AuditLogSeeder` puts back the two rows the migrations seed, the installation id and the lifecycle lock's row,
+  on the configured storage connection and tables. It makes two inserts, keeps a row already there and deletes nothing.
 
 ## Success Path
 
@@ -77,6 +79,16 @@ and which belongs against a real database.
    policy promises: under `report`, that the code carries on and `AuditWriteFailed` was dispatched, and under `throw`,
    that a `Stores\AuditWriteFailedException` reaches it.
 4. Between two phases of one test, `forget()` empties the fake.
+5. A test that uses Laravel's `DatabaseTruncation` restores the seeded rows once the tables are empty:
+
+   ```php
+   protected function afterTruncatingDatabase(): void
+   {
+       $this->seed(AuditLogSeeder::class);
+   }
+   ```
+
+   A test that already seeds calls it from its own seeder instead.
 
 ## Failure / Edge Cases
 
@@ -122,6 +134,8 @@ and which belongs against a real database.
   `redaction.key` or `app.key`, whatever signs it.
 - An assertion with no fake bound fails the test, telling it to call `AuditLog::fake()`.
 - A fake bound in a request under Octane belongs to that request's sandbox and does not reach the next.
+- Without the lock's row every lifecycle write is refused. Do not keep the state table out of the truncation instead: it
+  also holds sealing progress, which would outlive the entries.
 
 ## Implementation Anchors
 
@@ -130,6 +144,7 @@ and which belongs against a real database.
   `count()`, `forget()`.
 - `src/Testing/Concerns/InteractsWithAuditLog.php`: `assertAudited()`, `assertNotAudited()`, `assertNothingAudited()`,
   `assertAuditedTimes()`.
+- `src/Testing/AuditLogSeeder.php`: `run()`.
 - `src/Delivery/RecordDelivery.php`: `check()`, `deliver()`; `src/Database/AfterCommit.php`.
 - `src/Contracts/DurableAuditStore.php`: `isDurable()`, `participatesIn()`; `src/Delivery/OutboxDrainer.php`: `drain()`.
 
@@ -169,6 +184,8 @@ and which belongs against a real database.
   `testATransactionalRecordIsAcceptedInsideOnlyTheWrapper`
 - `tests/Integration/Testing/ConsumerTestHarnessTest.php` `testARecordFromARouteIsStoredAtOnce`,
   `testANestedRollbackDropsTheRecord`, `testACountReturnsAndIsRecorded`, `testAnExportVerifies`
+- `tests/Integration/Testing/AuditLogSeederTest.php` `testRestoresTheSeededRows`, `testLeavesExistingRowsAlone`,
+  `testMakesTwoQueries`
 - `tests/Integration/Octane/RecorderRequestsTest.php` `testAFakeBoundInARequestDoesNotReachTheNext`
 - `tests/Performance/RecorderQueryBudgetTest.php` `testTheFakeCostsNoQueries`
 - `tests/Feature/AuditLogServiceProviderTest.php` `testRegistrationIsFrozenOnceBooted`
@@ -181,6 +198,7 @@ Update this note when any of the following change:
 - an assertion, its arguments or what its failure prints
 - what runs with the fake bound, field rules included
 - what the fake models of a transaction, or what it says of itself
+- a row the migrations seed
 - what a failing fake does under a failure mode or a delivery mode
 - how a frame listener is registered, or a Laravel test helper that reaches it
 - how `transactional()` decides a transaction is open

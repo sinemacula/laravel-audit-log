@@ -99,7 +99,7 @@ breaking the request; [the recording guide](docs/guides/recording.md) covers bot
 | [Import](docs/guides/import.md)                       | The import format, importing an export, duplicates and conflicts, batches, holds and dry runs                      |
 | [Operations](docs/guides/operations.md)               | Scheduling sealing, verification and pruning, monitoring, anchoring, keys, grants and what sealing costs           |
 | [Privacy](docs/guides/privacy.md)                     | Encryption by default, owners' keys and wrapping, erasure and its two outcomes, restores and what each store holds |
-| [Testing](docs/design/testing-helpers.md)             | The fake store, its assertions, what runs with it and how Laravel's test helpers change a record                   |
+| [Testing](docs/design/testing-helpers.md)             | The fake store, its assertions, what runs with it, truncated databases and Laravel's test helpers                  |
 
 The contracts behind them, for maintainers and reviewers, are in [docs/design](docs/design/README.md).
 
