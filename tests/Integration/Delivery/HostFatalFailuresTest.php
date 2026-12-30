@@ -1099,6 +1099,8 @@ final class HostFatalFailuresTest extends TestCase
 
         $parent->commit();
 
+        $this->openGate('parent-committed');
+
         $this->assertKilled($this->waitForChild($pid));
     }
 
@@ -1130,7 +1132,8 @@ final class HostFatalFailuresTest extends TestCase
 
     /**
      * In the child, take the host's row and record; the first attempt closes
-     * the cycle on the parent's id, and a retry uses its own.
+     * the cycle on the parent's id, and a retry uses its own. A retry waits for
+     * the parent's commit, since PostgreSQL may give it the row first.
      *
      * @param  \Illuminate\Database\Connection  $host
      * @param  int  $attempt
@@ -1138,6 +1141,10 @@ final class HostFatalFailuresTest extends TestCase
      */
     private function attemptTheContendedWrite(Connection $host, int $attempt): void
     {
+        if ($attempt > 1) {
+            $this->awaitGate('parent-committed');
+        }
+
         $host->table(self::HOST_TABLE)->where('id', 1)->update(['name' => 'child']);
 
         if ($attempt === 1) {
