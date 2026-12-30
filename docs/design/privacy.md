@@ -127,7 +127,7 @@ trail is read is in `reading.md`; how an erasure is journalled is in `lifecycle.
   connection's writer, built from that connection's resolved configuration and purged after the creation, so a key
   commits on its own and never disappears with a host transaction that rolls back while a spill, the outbox or an
   in-flight write already holds ciphertext under it. Where a second connection could not see or write what the
-  storage connection does (in-memory SQLite, the testing manager's base transaction, and SQLite whenever the storage
+  storage connection does (in-memory SQLite, the testing manager's wrapper at any depth, and SQLite whenever the storage
   connection is inside a transaction) the storage connection itself is the session, so on SQLite a key created inside
   a host transaction rolls back with it, and the fields sealed under it then open under no key.
 - A creation and an erasure or a reinstatement of the same owner exclude each other through the owner's advisory lock

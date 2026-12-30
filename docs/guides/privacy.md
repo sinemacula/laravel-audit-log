@@ -204,10 +204,11 @@ no key row; keep the old encrypter's keys, or expect those findings for the entr
 
 A key is created on a session of its own, a second connection to the storage connection's writer, so it commits on its
 own and survives a host transaction that rolls back while a spill or the outbox already holds ciphertext under it. Where
-a second connection cannot see or write what the storage connection does, in-memory SQLite, the testing manager's base
-transaction, and SQLite whenever the storage connection is inside a transaction, the storage connection itself is the
-session: a key created inside a host transaction on SQLite rolls back with it, and the fields sealed under it then open
-under no key, reading `unreadable`. Use MySQL or PostgreSQL where that matters.
+a second connection cannot see or write what the storage connection does, in-memory SQLite, Laravel's testing
+transaction at any depth inside it, and SQLite whenever the storage connection is inside a transaction, the storage
+connection itself is the session: a key created inside a host transaction on SQLite rolls back with it, and the fields
+sealed under it then open under no key, reading `unreadable`. Use MySQL or PostgreSQL where that matters, and test a
+key outliving a rollback without `RefreshDatabase` or `DatabaseTransactions`.
 
 ## Commands
 

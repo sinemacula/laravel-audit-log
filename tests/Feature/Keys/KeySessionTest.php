@@ -190,8 +190,8 @@ final class KeySessionTest extends TestCase
     }
 
     /**
-     * Inside the testing manager's base transaction the session is the storage
-     * connection, so a test's key rolls back; a nested one is a host's.
+     * Inside the testing manager's base transaction, at any depth, the session
+     * is the storage connection, so a test's key rolls back.
      *
      * @return void
      */
@@ -217,7 +217,8 @@ final class KeySessionTest extends TestCase
 
             $nested = KeySession::open(app('db'));
 
-            self::assertSame($storage->getDriverName() !== 'sqlite', $nested->isDedicated());
+            self::assertSame($storage, $nested->connection());
+            self::assertFalse($nested->isDedicated());
 
             $nested->close();
 

@@ -113,6 +113,9 @@ holds. It decides which test can use the fake and which belongs against a real d
   connection in outbox mode.
 - After-commit deferral does not count the wrapper, which Laravel's testing transactions manager leaves out: a record
   inside only the wrapper is written at once, and one inside a transaction nested in it waits for that commit.
+- An encryption key is created on the test's own connection at any depth inside the wrapper, so it rolls back with the
+  test. It also rolls back with a transaction nested in the wrapper, where MySQL and PostgreSQL in production keep it,
+  so a test that a key outlives a rollback runs without the wrapper.
 - `AuditLog::define()` and `AuditLog::contribute()` are refused once the application has booted, as they are in
   production, and a test's body runs after that. Register inside `$app->booting()`, from `defineEnvironment()`:
 
