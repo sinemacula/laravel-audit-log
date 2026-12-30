@@ -35,7 +35,7 @@ use SineMacula\Laravel\AuditLog\Testing\FakeAuditStore;
  * @method static void contribute(string $contributor)
  * @method static void map(string $classOrInterface, string $mapper, list<string> $except = [])
  * @method static \SineMacula\Laravel\AuditLog\Records\AuditRecord|null capture(object $event)
- * @method static void watch(string $model, string $as, array<int|string, \SineMacula\Laravel\AuditLog\Definitions\Enums\FieldHandling|string> $fields, (\Closure(array<string, mixed>): ?\SineMacula\Laravel\AuditLog\Records\Reference)|null $tenant = null)
+ * @method static void watch(string $model, string $as, array<int|string, \SineMacula\Laravel\AuditLog\Definitions\Enums\FieldHandling|string> $fields, \Closure|null $tenant = null)
  * @method static list<class-string<\Illuminate\Database\Eloquent\Model>> watched()
  * @method static \SineMacula\Laravel\AuditLog\Querying\AuditTrail trail()
  * @method static \SineMacula\Laravel\AuditLog\Lifecycle\AuditLifecycle lifecycle()
