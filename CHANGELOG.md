@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/sinemacula/laravel-audit-log/compare/v0.2.0...v0.3.0) (2026-12-30)
+
+
+### Features
+
+* add AuditLogSeeder to restore the rows migrations seed ([#120](https://github.com/sinemacula/laravel-audit-log/issues/120)) ([73896de](https://github.com/sinemacula/laravel-audit-log/commit/73896de327c5784ffa5c4033cb9bf63c84336b81))
+* name a watched model's tenant and list the watched models ([#123](https://github.com/sinemacula/laravel-audit-log/issues/123)) ([e379ba7](https://github.com/sinemacula/laravel-audit-log/commit/e379ba71306153eb1d9996e8a7eba2af86035c78))
+
 ## [0.2.0](https://github.com/sinemacula/laravel-audit-log/compare/v0.1.0...v0.2.0) (2026-11-24)
 
 
