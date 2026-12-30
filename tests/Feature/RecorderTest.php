@@ -1560,11 +1560,17 @@ final class RecorderTest extends TestCase
 
         $this->app?->instance(ModelWatcher::class, $watcher);
 
-        self::recorder()->watch(PlainLine::class, as: 'line', fields: ['description', 'quantity' => FieldHandling::REDACT]);
+        self::assertSame([], AuditLog::watched());
+
+        $tenant = static fn (): Reference => Reference::of('team', 1);
+
+        self::recorder()->watch(PlainLine::class, as: 'line', fields: ['description', 'quantity' => FieldHandling::REDACT], tenant: $tenant);
 
         $watch = $watcher->watchFor(PlainLine::class);
 
         self::assertNotNull($watch);
+        self::assertSame([PlainLine::class], AuditLog::watched());
+        self::assertSame($tenant, $watch->tenant);
         self::assertSame('line', $watch->as);
         self::assertSame(['description' => FieldHandling::RETAIN, 'quantity' => FieldHandling::REDACT], $watch->fields);
         self::assertTrue($catalogue->isRegistered(EventCode::of('line.created')));

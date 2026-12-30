@@ -230,20 +230,37 @@ final readonly class Recorder
     /**
      * Watch exactly the model class under the segment, while the application
      * boots, keeping the fields: a name given alone is retained, and a name
-     * given as a key is handled as its value says.
+     * given as a key is handled as its value says. The closure names a change's
+     * tenant from the model's raw attributes, `null` for none; without it the
+     * tenant is the ambient one.
+     *
+     * @phpcsSuppress SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint
      *
      * @param  string  $model
      * @param  string  $as
      * @param  array<int|string, \SineMacula\Laravel\AuditLog\Definitions\Enums\FieldHandling|string>  $fields
+     * @param  (\Closure(array<string, mixed>): ?\SineMacula\Laravel\AuditLog\Records\Reference)|null  $tenant
      * @return void
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      * @throws \InvalidArgumentException
      * @throws \LogicException
      */
-    public function watch(string $model, string $as, array $fields): void
+    public function watch(string $model, string $as, array $fields, #[\SensitiveParameter] ?\Closure $tenant = null): void
     {
-        Container::getInstance()->make(ModelWatcher::class)->watch($model, $as, $fields);
+        Container::getInstance()->make(ModelWatcher::class)->watch($model, $as, $fields, $tenant);
+    }
+
+    /**
+     * The model classes watched, each exactly.
+     *
+     * @return list<class-string<\Illuminate\Database\Eloquent\Model>>
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    public function watched(): array
+    {
+        return Container::getInstance()->make(ModelWatcher::class)->classes();
     }
 
     /**
