@@ -86,7 +86,7 @@ final class AuditLogMethodLinesTest extends TestCase
              * @see \Example\Thing
              *
              * @method static \Example\Result run(string|\BackedEnum $code, ?int $count = null, array<array-key, int> $map = [], \Example\Level $level = \Example\Level::HIGH)
-             * @method static void stop()
+             * @method static void stop((\Closure(array<string, mixed>): ?\Example\Thing)|null $when = null)
              * @method \Example\Ignored instance()
              */
             EOD;
@@ -101,7 +101,7 @@ final class AuditLogMethodLinesTest extends TestCase
                     ['type' => 'Example\Level', 'name' => 'level', 'default' => 'Example\Level::HIGH'],
                 ],
             ],
-            'stop' => ['return' => 'void', 'parameters' => []],
+            'stop' => ['return' => 'void', 'parameters' => [['type' => 'Closure|null', 'name' => 'when', 'default' => 'null']]],
         ], self::methodLines($docblock));
     }
 
@@ -202,14 +202,14 @@ final class AuditLogMethodLinesTest extends TestCase
 
     /**
      * The type normalised so two spellings compare equal: `?T` as `T|null`, a
-     * list as an array, its parts in order.
+     * list as an array, a closure without its signature, its parts in order.
      *
      * @param  string  $type
      * @return string
      */
     private static function normalised(string $type): string
     {
-        $bare  = (string) preg_replace('/<.*>/', '', str_starts_with($type, '?') ? substr($type, 1) . '|null' : $type);
+        $bare  = (string) preg_replace(['/\((\\\Closure)\(.*\): [^()]+\)/', '/<.*>/'], ['$1', ''], str_starts_with($type, '?') ? substr($type, 1) . '|null' : $type);
         $parts = array_map(static fn (string $part): string => in_array($part, ['list', 'non-empty-list'], true) ? 'array' : ltrim($part, '\\'), explode('|', $bare));
 
         sort($parts);

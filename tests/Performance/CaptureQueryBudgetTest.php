@@ -25,6 +25,7 @@ use SineMacula\Laravel\AuditLog\Listeners\CaptureMappedEvent;
 use SineMacula\Laravel\AuditLog\Listeners\RecordGateDenial;
 use SineMacula\Laravel\AuditLog\Listeners\RecordLaravelAuthEvent;
 use SineMacula\Laravel\AuditLog\Listeners\RecordModelChange;
+use SineMacula\Laravel\AuditLog\Records\Reference;
 use Tests\Concerns\CreatesWatchedModels;
 use Tests\Fixtures\Capture\Events\PortalEvent;
 use Tests\Fixtures\Capture\Events\PortalSignedIn;
@@ -318,7 +319,9 @@ final class CaptureQueryBudgetTest extends PerformanceContractTestCase
         $config->set('hashing.bcrypt.rounds', 4);
 
         app()->booting(static function (Application $app): void {
-            AuditLog::watch(WatchedInvoice::class, as: 'invoice', fields: ['number', 'amount']);
+            $tenant = static fn (array $attributes): ?Reference => is_int($attributes['amount']) ? Reference::of('team', $attributes['amount']) : null;
+
+            AuditLog::watch(WatchedInvoice::class, as: 'invoice', fields: ['number', 'amount'], tenant: $tenant);
         });
     }
 

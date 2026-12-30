@@ -52,18 +52,19 @@ final class ModelWatcher
      * @param  string  $class
      * @param  string  $as
      * @param  array<array-key, mixed>  $fields
+     * @param  (\Closure(array<string, mixed>): ?\SineMacula\Laravel\AuditLog\Records\Reference)|null  $tenant
      * @return void
      *
      * @throws \InvalidArgumentException
      * @throws \LogicException
      */
-    public function watch(string $class, string $as, array $fields): void
+    public function watch(string $class, string $as, array $fields, #[\SensitiveParameter] ?\Closure $tenant = null): void
     {
         if ($this->frozen) {
             throw new \LogicException('Models are watched while the application boots, and it has already booted.');
         }
 
-        $watch    = ModelWatch::of($class, $as, $fields);
+        $watch    = ModelWatch::of($class, $as, $fields, $tenant);
         $existing = $this->watches[$watch->class] ?? null;
 
         if ($existing !== null && $existing->equals($watch)) {
@@ -100,6 +101,16 @@ final class ModelWatcher
     public function watchFor(string $class): ?ModelWatch
     {
         return $this->watches[$class] ?? null;
+    }
+
+    /**
+     * The classes watched, in the order they were.
+     *
+     * @return list<class-string<\Illuminate\Database\Eloquent\Model>>
+     */
+    public function classes(): array
+    {
+        return array_keys($this->watches);
     }
 
     /**

@@ -147,7 +147,7 @@ AuditLog::watch(Invoice::class, as: 'invoice', fields: ['status', 'amount', 'app
 ```
 
 - `AuditLog::watch()` is refused once the application has booted, as every registration is. Watching a class again
-  as it is watched changes nothing; any other second watch of it is refused.
+  as it is watched, with the same `tenant` closure instance, changes nothing; any other second watch of it is refused.
 - The codes are `{as}.created`, `{as}.updated`, `{as}.deleted`, `{as}.restored` and `{as}.force_deleted`, each defined
   at version 1 in the `change` category. `as` is one code segment, a lower-case letter then up to 176 lower-case
   letters, digits or underscores, and none of the segments the package's own codes are stored under:
@@ -156,6 +156,33 @@ AuditLog::watch(Invoice::class, as: 'invoice', fields: ['status', 'amount', 'app
   handling given, as an event definition's field rules do. Every other attribute is dropped. A field is never
   `changes`, and never starts with `_audit`. An encrypted field is encrypted under the key of the model, the record's
   subject.
+- A change is stored under the ambient tenant. When one action can touch several tenants' records, give the watch a
+  `tenant` closure that names the tenant from the model's own raw attributes:
+
+  ```php
+  use SineMacula\Laravel\AuditLog\Records\Reference;
+
+  AuditLog::watch(
+      Invoice::class,
+      as: 'invoice',
+      fields: ['status', 'amount'],
+      tenant: static fn (array $attributes): ?Reference => Reference::of('team', $attributes['team_id']),
+  );
+  ```
+
+  A deletion gives it the attributes as they are stored, any other change as they are after it. `null` means no tenant
+  and never the ambient one. An encrypted field is sealed under the subject's key for the tenant it names. If it
+  throws, as when the column was not loaded, the capture fails as the last section says. Read only the attributes
+  given, so it adds no query.
+- An update that changes a watched field and moves the model to another tenant is stored under the new one, so the new
+  tenant sees the changed fields' values before the move and the old tenant's trail does not show the model leaving. A
+  move that changes no watched field records nothing. Record the move yourself when any of this matters.
+- Save a model before calling its `increment()` or `decrement()`, and never change its tenant through their extra
+  columns. Eloquent reports every unsaved attribute as changed there, written or not, and does not mark the extra
+  columns as stored, so that change, or a later deletion through the same instance, can be stored under the wrong
+  tenant.
+- `AuditLog::watched()` lists the classes watched, so a test can prove each model is watched or left out on purpose. It
+  says a class is watched, not that every write to it is recorded: see the gaps below.
 - The class is watched exactly. Eloquent names each event after the model's own class, so a subclass is not watched
   through its parent: watch it too. The package's own models are never watched.
 - A `belongsToMany()` relation's `using()` pivot model is watched like any model: attaching saves it and detaching

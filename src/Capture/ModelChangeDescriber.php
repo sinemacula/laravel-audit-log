@@ -69,6 +69,10 @@ final class ModelChangeDescriber
             return null;
         }
 
+        if ($watch->tenant !== null) {
+            $record->forTenant(self::tenantOf($watch->tenant, $recorded, $model));
+        }
+
         return $record->event($watch->codeOf($recorded))
             ->on(self::subjectOf($recorded, $model))
             ->withProperties($properties)
@@ -89,11 +93,53 @@ final class ModelChangeDescriber
     private static function propertiesOf(ModelWatch $watch, ModelEvent $recorded, #[\SensitiveParameter] Model $model): ?array
     {
         return match ($recorded) {
-            ModelEvent::CREATED                            => self::fieldsIn($watch, $model->getAttributes()),
-            ModelEvent::DELETED, ModelEvent::FORCE_DELETED => self::fieldsIn($watch, $model->getRawOriginal()),
+            ModelEvent::CREATED,
+            ModelEvent::DELETED, ModelEvent::FORCE_DELETED => self::fieldsIn($watch, self::attributesOf($recorded, $model)),
             ModelEvent::RESTORED                           => self::restoreOf($watch, $model),
             ModelEvent::UPDATED                            => self::updateOf($watch, $model),
         };
+    }
+
+    /**
+     * The tenant the closure names from the raw attributes the change leaves,
+     * or `null` when it says there is none.
+     *
+     * @phpcsSuppress SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint
+     *
+     * @param  \Closure(array<string, mixed>): ?\SineMacula\Laravel\AuditLog\Records\Reference  $tenant
+     * @param  \SineMacula\Laravel\AuditLog\Capture\Enums\ModelEvent  $recorded
+     * @param  \Illuminate\Database\Eloquent\Model  $model
+     * @return ?\SineMacula\Laravel\AuditLog\Records\Reference
+     */
+    private static function tenantOf(#[\SensitiveParameter] \Closure $tenant, ModelEvent $recorded, #[\SensitiveParameter] Model $model): ?Reference
+    {
+        return $tenant(self::attributesOf($recorded, $model));
+    }
+
+    /**
+     * The model's raw attributes: for a deletion as they are stored, never
+     * values set and not saved.
+     *
+     * @phpcsSuppress SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint
+     *
+     * @param  \SineMacula\Laravel\AuditLog\Capture\Enums\ModelEvent  $recorded
+     * @param  \Illuminate\Database\Eloquent\Model  $model
+     * @return array<string, mixed>
+     */
+    private static function attributesOf(ModelEvent $recorded, #[\SensitiveParameter] Model $model): array
+    {
+        return self::isDeletion($recorded) ? $model->getRawOriginal() : $model->getAttributes();
+    }
+
+    /**
+     * Whether the change removes the model, softly or for good.
+     *
+     * @param  \SineMacula\Laravel\AuditLog\Capture\Enums\ModelEvent  $recorded
+     * @return bool
+     */
+    private static function isDeletion(ModelEvent $recorded): bool
+    {
+        return $recorded === ModelEvent::DELETED || $recorded === ModelEvent::FORCE_DELETED;
     }
 
     /**
@@ -108,7 +154,7 @@ final class ModelChangeDescriber
      */
     private static function subjectOf(ModelEvent $recorded, #[\SensitiveParameter] Model $model): Reference
     {
-        if ($recorded !== ModelEvent::DELETED && $recorded !== ModelEvent::FORCE_DELETED) {
+        if (!self::isDeletion($recorded)) {
             return Reference::to($model);
         }
 
