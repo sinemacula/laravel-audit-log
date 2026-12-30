@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/sinemacula/laravel-audit-log/compare/v0.3.0...v0.3.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* create a key on the test's connection at any transaction depth ([#126](https://github.com/sinemacula/laravel-audit-log/issues/126)) ([007f15d](https://github.com/sinemacula/laravel-audit-log/commit/007f15d4eba8f08bc5b3a097f2b1e3aba46ef5d2))
+
 ## [0.3.0](https://github.com/sinemacula/laravel-audit-log/compare/v0.2.0...v0.3.0) (2026-12-30)
 
 
