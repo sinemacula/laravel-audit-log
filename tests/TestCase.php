@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Tests;
 
-use Carbon\CarbonImmutable;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -12,11 +11,11 @@ use Orchestra\Testbench\TestCase as OrchestraTestCase;
 use SineMacula\Laravel\AuditLog\AuditLogServiceProvider;
 use SineMacula\Laravel\AuditLog\Database\DeliveryTables;
 use SineMacula\Laravel\AuditLog\Database\EntrySettings;
-use SineMacula\Laravel\AuditLog\Database\InstallationIdentity;
 use SineMacula\Laravel\AuditLog\Database\IntegrityTables;
 use SineMacula\Laravel\AuditLog\Database\KeyTables;
 use SineMacula\Laravel\AuditLog\Database\LifecycleTables;
 use SineMacula\Laravel\AuditLog\Database\StorageConnection;
+use SineMacula\Laravel\AuditLog\Testing\AuditLogSeeder;
 
 /**
  * Base test case: a Testbench application with the package provider, the
@@ -307,8 +306,7 @@ abstract class TestCase extends OrchestraTestCase
             $connection->table($table)->delete();
         }
 
-        $connection->table(LifecycleTables::lockTable())->insert(['id' => 1, 'token' => null, 'locked_at' => null]);
-        $connection->table(IntegrityTables::stateTable())->insert(InstallationIdentity::row(CarbonImmutable::now()));
+        (new AuditLogSeeder)->run();
     }
 
     /**
