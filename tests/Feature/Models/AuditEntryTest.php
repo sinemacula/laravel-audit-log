@@ -70,6 +70,7 @@ final class AuditEntryTest extends TestCase
         'forceDestroy'          => 'funnels into destroy()',
         'performInsert'         => 'called only by save()',
         'performUpdate'         => 'called only by save()',
+        'updateAndRefresh'      => 'called only by performUpdate()',
         'performInsertOrIgnore' => 'called only by saveOrIgnore()',
         'performDeleteOnModel'  => 'called only by delete()',
         'touchOwners'           => 'touches the relations in $touches, which has none',
