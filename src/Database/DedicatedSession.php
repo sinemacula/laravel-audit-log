@@ -93,7 +93,7 @@ final class DedicatedSession
         $container = Container::getInstance();
         $manager   = $container->bound('db.transactions') ? $container->make('db.transactions') : null;
 
-        if ($connection->transactionLevel() === 0 || !$manager instanceof DatabaseTransactionsManager) {
+        if (!$manager instanceof DatabaseTransactionsManager) {
             return false;
         }
 
