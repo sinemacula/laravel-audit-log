@@ -1011,7 +1011,7 @@ final class DocumentationTest extends TestCase
     {
         $known = self::knownAuditLogCalls();
 
-        foreach (['record', 'event', 'accessed', 'define', 'contribute', 'fake', 'recorder', 'capture', 'map', 'watch'] as $call) {
+        foreach (['record', 'event', 'accessed', 'define', 'contribute', 'fake', 'recorder', 'capture', 'map', 'watch', 'watched'] as $call) {
             self::assertContains($call, $known);
         }
 

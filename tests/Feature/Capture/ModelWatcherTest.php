@@ -14,6 +14,7 @@ use SineMacula\Laravel\AuditLog\Definitions\EventCatalogue;
 use SineMacula\Laravel\AuditLog\Definitions\EventDefinition;
 use SineMacula\Laravel\AuditLog\Listeners\RecordModelChange;
 use SineMacula\Laravel\AuditLog\Records\EventCode;
+use SineMacula\Laravel\AuditLog\Records\Reference;
 use Tests\Fixtures\Capture\Models\CountedModel;
 use Tests\Fixtures\Capture\Models\PlainLine;
 use Tests\Fixtures\Capture\Models\WatchedInvoice;
@@ -155,6 +156,26 @@ final class ModelWatcherTest extends TestCase
     }
 
     /**
+     * The same tenant closure is an identical watch; another one conflicts.
+     *
+     * @return void
+     */
+    public function testTheTenantClosureIsPartOfTheWatch(): void
+    {
+        $tenant = static fn (): Reference => Reference::of('team', 1);
+
+        $this->watcher->watch(WatchedInvoice::class, 'invoice', self::FIELDS, $tenant);
+        $this->watcher->watch(WatchedInvoice::class, 'invoice', self::FIELDS, $tenant);
+
+        self::assertSame($tenant, $this->watcher->watchFor(WatchedInvoice::class)?->tenant);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('is already watched differently; a model has one watch.');
+
+        $this->watcher->watch(WatchedInvoice::class, 'invoice', self::FIELDS, static fn (): Reference => Reference::of('team', 1));
+    }
+
+    /**
      * Watching a class under a segment another watched class uses is refused.
      *
      * @return void
@@ -289,6 +310,7 @@ final class ModelWatcherTest extends TestCase
         $this->watcher->watch(WatchedInvoiceRevision::class, 'invoice_revision', self::FIELDS);
         $this->watcher->watch(PlainLine::class, 'line', ['description']);
 
+        self::assertSame([WatchedInvoice::class, WatchedInvoiceRevision::class, PlainLine::class], $this->watcher->classes());
         self::assertSame('invoice_revision', $this->watcher->watchFor(WatchedInvoiceRevision::class)?->as);
         self::assertSame('line', $this->watcher->watchFor(PlainLine::class)?->as);
         self::assertCount(12, $this->events->getRawListeners());

@@ -13,8 +13,8 @@ use SineMacula\Laravel\AuditLog\Support\TextSanitizer;
 
 /**
  * What an application watches of one model class, checked by reflection alone:
- * the exact class, the code segment its changes are stored under and the fields
- * kept, each with its handling.
+ * the exact class, the code segment its changes are stored under, the fields
+ * kept, each with its handling, and what names a change's tenant, if anything.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -53,9 +53,12 @@ final readonly class ModelWatch
     /**
      * Constructor.
      *
+     * @phpcsSuppress SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint
+     *
      * @param  class-string<\Illuminate\Database\Eloquent\Model>  $class
      * @param  string  $as
      * @param  array<string, \SineMacula\Laravel\AuditLog\Definitions\Enums\FieldHandling>  $fields
+     * @param  (\Closure(array<string, mixed>): ?\SineMacula\Laravel\AuditLog\Records\Reference)|null  $tenant
      */
     private function __construct(
 
@@ -67,6 +70,10 @@ final readonly class ModelWatch
 
         /** The fields kept, each with its handling, in the order given. */
         public array $fields,
+
+        /** Names a change's tenant from the model's raw attributes, or `null` to take the ambient one. */
+        #[\SensitiveParameter]
+        public ?\Closure $tenant,
     ) {}
 
     /**
@@ -78,14 +85,15 @@ final readonly class ModelWatch
      * @param  string  $class
      * @param  string  $as
      * @param  array<array-key, mixed>  $fields
+     * @param  (\Closure(array<string, mixed>): ?\SineMacula\Laravel\AuditLog\Records\Reference)|null  $tenant
      * @return self
      *
      * @throws \InvalidArgumentException
      * @throws \LogicException
      */
-    public static function of(string $class, string $as, array $fields): self
+    public static function of(string $class, string $as, array $fields, #[\SensitiveParameter] ?\Closure $tenant = null): self
     {
-        return new self(self::modelClass($class), self::segment($as), self::fieldsOf($fields));
+        return new self(self::modelClass($class), self::segment($as), self::fieldsOf($fields), $tenant);
     }
 
     /**
@@ -141,8 +149,8 @@ final readonly class ModelWatch
     }
 
     /**
-     * Whether the other watch has the same class, segment and fields with
-     * handlings, in any order.
+     * Whether the other watch has the same class, segment, tenant closure and
+     * fields with handlings, in any order.
      *
      * @param  self  $other
      * @return bool
@@ -155,7 +163,7 @@ final readonly class ModelWatch
         ksort($mine, SORT_STRING);
         ksort($theirs, SORT_STRING);
 
-        return $this->class === $other->class && $this->as === $other->as && $mine === $theirs;
+        return $this->class === $other->class && $this->as === $other->as && $this->tenant === $other->tenant && $mine === $theirs;
     }
 
     /**

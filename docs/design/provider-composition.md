@@ -122,7 +122,7 @@ each contract must keep to is in its docblock and in the extending guide's table
 - `src/AuditLogServiceProvider.php`: `register()`, `boot()`, `isPackageDefault()`, `registerSchedule()`,
   `registerListeners()`, `registerCapture()`, `registerHttpFrame()`, `freezeRegistrationOnceBooted()`.
 - `src/Facades/AuditLog.php`: `recorder()`, `fake()`; `src/Recorder.php`: `define()`, `contribute()`, `map()`,
-  `watch()`.
+  `watch()`, `watched()`.
 - `src/Definitions/EventCatalogue.php`, `src/Contributors/ContributorRegistry.php`, `src/Capture/MapperRegistry.php`,
   `src/Capture/ModelWatcher.php`.
 - `src/Console/IntegritySchedule.php`; `src/Integrity/Anchors/AnchorFactory.php`.
