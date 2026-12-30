@@ -174,12 +174,13 @@ AuditLog::watch(Invoice::class, as: 'invoice', fields: ['status', 'amount', 'app
   and never the ambient one. An encrypted field is sealed under the subject's key for the tenant it names. If it
   throws, as when the column was not loaded, the capture fails as the last section says. Read only the attributes
   given, so it adds no query.
-- An update that moves a model to another tenant is stored under the new one, so the new tenant sees the watched values
-  before the move and the old tenant's trail does not show the model leaving. Record the move yourself when either
-  matters.
-- Save a model before calling its `increment()` or `decrement()`. Eloquent reports every unsaved attribute as changed
-  there, though it writes only the counted column, so the record would show those changes and, for the tenant's column,
-  be stored under a tenant the model never moved to.
+- An update that changes a watched field and moves the model to another tenant is stored under the new one, so the new
+  tenant sees the changed fields' values before the move and the old tenant's trail does not show the model leaving. A
+  move that changes no watched field records nothing. Record the move yourself when any of this matters.
+- Save a model before calling its `increment()` or `decrement()`, and never change its tenant through their extra
+  columns. Eloquent reports every unsaved attribute as changed there, written or not, and does not mark the extra
+  columns as stored, so that change, or a later deletion through the same instance, can be stored under the wrong
+  tenant.
 - `AuditLog::watched()` lists the classes watched, so a test can prove each model is watched or left out on purpose. It
   says a class is watched, not that every write to it is recorded: see the gaps below.
 - The class is watched exactly. Eloquent names each event after the model's own class, so a subclass is not watched
